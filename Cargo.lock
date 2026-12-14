@@ -3080,6 +3080,7 @@ dependencies = [
 name = "siliconfan-app"
 version = "0.2.0"
 dependencies = [
+ "futures-util",
  "gdkwayland-sys",
  "gtk",
  "objc2",

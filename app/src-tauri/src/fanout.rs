@@ -28,6 +28,12 @@ impl InfoSent {
         }
     }
 
+    /// Forgets windows that no longer exist: one built again later gets the list again.
+    pub fn keep<'a>(&mut self, labels: impl IntoIterator<Item = &'a String>) {
+        let alive: HashSet<&String> = labels.into_iter().collect();
+        self.has.retain(|l| alive.contains(l));
+    }
+
     pub fn window(&mut self, label: &str, visible: bool) -> Send {
         if !visible {
             self.has.remove(label);
@@ -63,5 +69,17 @@ mod tests {
         assert_eq!(s.window("main", true), Send::WithoutInfo);
         s.window("main", false);
         assert_eq!(s.window("main", true), Send::WithInfo); // after hiding
+    }
+
+    #[test]
+    fn a_window_built_again_gets_info_again() {
+        let mut s = InfoSent::default();
+        s.tick(&m("A"));
+        assert_eq!(s.window("main", true), Send::WithInfo);
+        assert_eq!(s.window("mini", true), Send::WithInfo);
+        s.keep(&["mini".to_string()]); // main was destroyed while hidden
+        s.tick(&m("A"));
+        assert_eq!(s.window("mini", true), Send::WithoutInfo);
+        assert_eq!(s.window("main", true), Send::WithInfo); // built again
     }
 }

@@ -59,6 +59,25 @@ pub async fn serve_app(on_minimized: std::sync::Arc<dyn Fn() + Send + Sync>) -> 
     zbus::connection::Builder::session()?.name(APP_BUS)?.serve_at(APP_PATH, AppIface(on_minimized))?.build().await
 }
 
+/// Calls `on_change(locked)` whenever the screen locks or unlocks (the ScreenSaver service's
+/// ActiveChanged, which KDE sends on two object paths: the receiver must tolerate repeats).
+pub async fn watch_lock(on_change: std::sync::Arc<dyn Fn(bool) + Send + Sync>) -> zbus::Result<()> {
+    use futures_util::StreamExt;
+    let bus = zbus::Connection::session().await?;
+    let rule = zbus::MatchRule::builder()
+        .msg_type(zbus::message::Type::Signal)
+        .interface("org.freedesktop.ScreenSaver")?
+        .member("ActiveChanged")?
+        .build();
+    let mut stream = zbus::MessageStream::for_match_rule(rule, &bus, None).await?;
+    while let Some(msg) = stream.next().await {
+        if let Ok(locked) = msg?.body().deserialize::<bool>() {
+            on_change(locked);
+        }
+    }
+    Ok(())
+}
+
 /// Loads (or reloads) the script into KWin. Errors just mean: not KDE, or no KWin scripting.
 pub async fn install_mini_rules(mini: &str, main: &str) -> Result<(), String> {
     let dir = std::env::var("XDG_RUNTIME_DIR").map_err(|e| e.to_string())?;

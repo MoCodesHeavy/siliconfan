@@ -70,6 +70,8 @@ export interface Source {
   openMini(): Promise<void>;
   /** Shows and focuses the main window and hides the mini one. */
   openMain(): Promise<void>;
+  /** Hides the main window to the tray, freeing its memory until it is shown again. */
+  hideMain(): Promise<void>;
   /** Tells the app shell the "Minimize to" setting (KDE Wayland minimize goes through it). */
   setMinimizeTo(setting: string): Promise<void>;
   /** Tells the app shell the Glass setting (macOS: Apple's clear or regular glass). */
@@ -106,6 +108,7 @@ function tauriSource(): Source {
     quitApp: () => call("quit_app"),
     openMini: () => call("open_mini"),
     openMain: () => call("open_main"),
+    hideMain: () => call("hide_main"),
     setMinimizeTo: (setting) => call("set_minimize_to", { setting }),
     setGlassStyle: (style) => call("set_glass_style", { style }),
     setMenubarItems: (items) => call("set_menubar_items", { items }),

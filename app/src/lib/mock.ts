@@ -111,6 +111,7 @@ export function mockSource(): Source {
     quitApp: async () => {},
     openMini: async () => {},
     openMain: async () => {},
+    hideMain: async () => {},
     setMinimizeTo: async () => {},
     setGlassStyle: async () => {},
     setMenubarItems: async () => {},

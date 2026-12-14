@@ -189,49 +189,89 @@ impl Tray {
     }
 }
 
-/// A hidden page still costs its web process about 1 % of a core with nothing on screen and no
-/// metrics coming in (the mini window: 0.8 % on macOS, 1.5 % on Fedora, 2026-12-05), so the
-/// hidden mini window holds a blank page and gets its own back when shown.
-pub const BLANK: &str = "about:blank";
+/// A hidden window would keep its WebKit page, renderer process and GPU buffers: about 0.5 GB
+/// for the main window on Asahi, where GPU memory is RAM that can't be swapped (blanking the
+/// page doesn't release it; a blank page also still cost ~1 % of a core). So a hidden window is
+/// destroyed and built again from tauri.conf.json when shown; the UI loads the history it
+/// missed from the daemon. The main page holds the recording indicator, so it is only hidden
+/// while a recording runs.
+pub fn may_free(label: &str, recording: bool) -> bool {
+    !(label == "main" && recording)
+}
 
-/// The mini window's own URL while a blank page stands in for it.
+/// Hides a window, freeing it when it may be.
+pub fn hide_window(app: &AppHandle, label: &str) {
+    let Some(w) = app.get_webview_window(label) else { return };
+    let recording = app.state::<crate::commands::AppState>().recorder.lock().unwrap().is_some();
+    if may_free(label, recording) {
+        let _ = w.destroy();
+    } else {
+        let _ = w.hide();
+    }
+}
+
+/// The window `label`, built again from the config if it was freed.
+fn window(app: &AppHandle, label: &str) -> Option<tauri::WebviewWindow> {
+    if let Some(w) = app.get_webview_window(label) {
+        return Some(w);
+    }
+    let cfg = app.config().app.windows.iter().find(|c| c.label == label)?.clone();
+    match tauri::WebviewWindowBuilder::from_config(app, &cfg).and_then(|b| b.build()) {
+        Ok(w) => {
+            crate::prepare_window(&w);
+            Some(w)
+        }
+        Err(e) => {
+            eprintln!("siliconfan: can't open the {label} window ({e})");
+            None
+        }
+    }
+}
+
+/// The windows that were shown when the screen locked. A shown window keeps redrawing its charts
+/// while nothing is displayed, and WebKit's unpresented frame buffers then pile up as GPU memory
+/// (3.1 GB over a 37-minute lock on the J493), so they are freed for the lock.
 #[derive(Default, Debug)]
-pub struct Parked(Option<String>);
+pub struct LockedAway(Option<Vec<String>>);
 
-impl Parked {
-    /// On hide: remembers `current` and says whether to blank the page (not when it already is).
-    pub fn park(&mut self, current: &str) -> bool {
-        if self.0.is_some() || current == BLANK {
+impl LockedAway {
+    /// On lock: keeps `shown` and says whether to free them (a repeated lock signal keeps the first list).
+    pub fn lock(&mut self, shown: Vec<String>) -> bool {
+        if self.0.is_some() {
             return false;
         }
-        self.0 = Some(current.to_string());
+        self.0 = Some(shown);
         true
     }
 
-    /// On show: the page to load back, if it was blanked.
-    pub fn unpark(&mut self) -> Option<String> {
-        self.0.take()
+    /// On unlock: the windows to show again, once.
+    pub fn unlock(&mut self) -> Vec<String> {
+        self.0.take().unwrap_or_default()
     }
 }
 
-/// Swaps the (hidden) mini window's page for a blank one.
-pub fn park_mini(app: &AppHandle) {
-    let Some(m) = app.get_webview_window("mini") else { return };
-    let Ok(url) = m.url() else { return };
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn screen_locked(app: &AppHandle) {
+    let shown: Vec<String> =
+        app.webview_windows().into_iter().filter(|(_, w)| w.is_visible().unwrap_or(false)).map(|(l, _)| l).collect();
     let state = app.state::<crate::commands::AppState>();
-    if state.mini_page.lock().unwrap().park(url.as_str()) {
-        if let Ok(blank) = BLANK.parse() {
-            let _ = m.navigate(blank);
+    if state.locked_away.lock().unwrap().lock(shown.clone()) {
+        for label in &shown {
+            hide_window(app, label);
         }
     }
 }
 
-/// Hides the mini window and blanks its page.
-pub fn hide_mini(app: &AppHandle) {
-    if let Some(m) = app.get_webview_window("mini") {
-        let _ = m.hide();
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn screen_unlocked(app: &AppHandle) {
+    let back = app.state::<crate::commands::AppState>().locked_away.lock().unwrap().unlock();
+    for label in back {
+        if label == "main" {
+            open_main(app);
+        } else if let Some(w) = window(app, &label) {
+            let _ = w.show();
+        }
     }
-    park_mini(app);
 }
 
 /// `siliconfan --mini` opens the mini window (again: in the running app) instead of the main one.
@@ -243,7 +283,7 @@ pub fn wants_mini(argv: &[String]) -> bool {
 pub fn open_main(app: &AppHandle) {
     #[cfg(target_os = "macos")]
     let _ = app.set_activation_policy(tauri::ActivationPolicy::Regular);
-    if let Some(w) = app.get_webview_window("main") {
+    if let Some(w) = window(app, "main") {
         let _ = w.show();
         let _ = w.unminimize();
         let _ = w.set_focus();
@@ -254,22 +294,16 @@ pub fn open_main(app: &AppHandle) {
 pub fn open_mini(app: &AppHandle) {
     #[cfg(target_os = "macos")]
     let _ = app.set_activation_policy(tauri::ActivationPolicy::Regular);
-    if let Some(m) = app.get_webview_window("mini") {
-        let back = app.state::<crate::commands::AppState>().mini_page.lock().unwrap().unpark();
-        if let Some(url) = back.and_then(|u| u.parse().ok()) {
-            let _ = m.navigate(url);
-        }
+    if let Some(m) = window(app, "mini") {
         let _ = m.show();
-        if let Some(w) = app.get_webview_window("main") {
-            let _ = w.hide();
-        }
+        hide_window(app, "main");
     }
 }
 
 /// Double-click on the mini window: back to the full app.
 pub fn open_main_from_mini(app: &AppHandle) {
     open_main(app);
-    hide_mini(app);
+    hide_window(app, "mini");
 }
 
 /// Stops any recording (flushing the file), then exits. The daemon keeps running.
@@ -368,20 +402,26 @@ pub fn build(app: &AppHandle) -> tauri::Result<Tray> {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     #[test]
-    fn mini_page_is_blanked_once_and_comes_back() {
-        let url = "tauri://localhost/index.html#mini";
-        let mut p = Parked::default();
-        assert_eq!(p.unpark(), None, "never hidden: nothing to load back");
-        assert!(p.park(url), "first hide blanks it");
-        assert!(!p.park(BLANK), "hidden again while blank: nothing to do");
-        assert!(!p.park(url), "already parked: the saved page stays");
-        assert_eq!(p.unpark().as_deref(), Some(url));
-        assert_eq!(p.unpark(), None, "loaded back once");
-        assert!(!p.park(BLANK), "never remembers the blank page itself");
+    fn hidden_windows_are_freed_except_main_while_recording() {
+        assert!(may_free("main", false));
+        assert!(!may_free("main", true));
+        assert!(may_free("mini", true), "the mini page has no recording state");
     }
 
-    use super::*;
+    #[test]
+    fn locking_frees_the_shown_windows_and_unlocking_brings_them_back_once() {
+        let mut l = LockedAway::default();
+        assert_eq!(l.unlock(), Vec::<String>::new(), "never locked: nothing to show");
+        assert!(l.lock(vec!["main".into()]));
+        assert!(!l.lock(vec![]), "the repeated signal (second D-Bus path) keeps the first list");
+        assert_eq!(l.unlock(), vec!["main".to_string()]);
+        assert_eq!(l.unlock(), Vec::<String>::new(), "unlock signal repeated: shown once");
+        assert!(l.lock(vec![]), "locked with every window hidden");
+        assert_eq!(l.unlock(), Vec::<String>::new());
+    }
 
     #[test]
     fn only_changes_are_pushed_to_the_tray() {

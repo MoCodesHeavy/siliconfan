@@ -25,6 +25,8 @@ tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros"
 gtk = "0.19"
 # Ask KWin to keep the mini window on top / out of the taskbar (kwin.rs).
 zbus = { version = "5", default-features = false, features = ["tokio"] }
+# Reading the screen-lock signal stream (kwin.rs `watch_lock`).
+futures-util = { version = "0.3", default-features = false }
 gdkwayland-sys = "0.19"
 wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }

@@ -60,7 +60,7 @@
       win.onCloseRequested(async (e) => {
         e.preventDefault(); // we decide: hide to the tray, or quit through Rust (which ends the tray too)
         const act = onClose(closeSetting(), !!ui.recording);
-        if (act === "hide") return void win.hide();
+        if (act === "hide") return void src.hideMain();
         if (act === "confirm-quit") {
           if (!confirm("Stop recording and quit?")) return;
           await src.stopRecording().catch(() => {});

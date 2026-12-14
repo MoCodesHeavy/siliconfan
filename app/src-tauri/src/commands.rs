@@ -42,8 +42,8 @@ pub struct AppState {
     pub glass: Mutex<String>,
     /// "taskbar" or "mini" (Settings → Minimize to), reported by the UI.
     pub minimize_to: Mutex<String>,
-    /// The mini window's page while it is hidden (see `tray::Parked`).
-    pub mini_page: Mutex<crate::tray::Parked>,
+    /// Windows freed while the screen is locked, shown again on unlock (see `tray::LockedAway`).
+    pub locked_away: Mutex<crate::tray::LockedAway>,
 }
 
 async fn call(req: Request) -> Result<Response, String> {
@@ -202,6 +202,12 @@ pub fn quit_app(app: tauri::AppHandle) {
 #[tauri::command]
 pub fn open_mini(app: tauri::AppHandle) {
     crate::tray::open_mini(&app);
+}
+
+/// Close button with "When closed: Tray": hides the main window (freeing it, see `tray::may_free`).
+#[tauri::command]
+pub fn hide_main(app: tauri::AppHandle) {
+    crate::tray::hide_window(&app, "main");
 }
 
 #[tauri::command]
