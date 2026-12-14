@@ -1,0 +1,14 @@
+[Unit]
+Description=SiliconFan: load the Neural Engine driver at startup (experimental, crash-guarded)
+After=local-fs.target systemd-udev-trigger.service
+ConditionPathExists=/proc/device-tree/soc/ane@26a000000
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/siliconfan/ane/ane-autoload.sh
+# A clean shutdown confirms the boot was good: clears the crash guard.
+ExecStop=/usr/libexec/siliconfan/ane/ane-autoload.sh --confirm
+
+[Install]
+WantedBy=multi-user.target

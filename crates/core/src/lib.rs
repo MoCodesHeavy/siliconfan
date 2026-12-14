@@ -1,0 +1,17 @@
+pub mod history;
+pub mod metric;
+pub mod curve;
+pub mod config;
+pub mod derive;
+pub mod backend;
+pub mod ipc;
+pub mod control;
+pub mod fan;
+pub mod roles;
+pub mod sysinfo;
+pub mod chips;
+pub mod smc;
+pub mod smc_keys;
+pub mod smc_sensors;
+pub mod hwmon_keys;
+pub mod snapshot;

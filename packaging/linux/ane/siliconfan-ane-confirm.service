@@ -1,0 +1,7 @@
+[Unit]
+Description=SiliconFan: confirm this boot is good with the Neural Engine running (clears the crash guard)
+After=siliconfan-ane-autoload.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/siliconfan/ane/ane-autoload.sh --confirm

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=SiliconFan setup
+Comment=Install or update SiliconFan fan control (asks for your password)
+Icon=siliconfan
+Exec=konsole -e /home/mo/Ai/siliconfan/packaging/linux/setup.sh
+Terminal=false

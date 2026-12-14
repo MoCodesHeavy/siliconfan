@@ -1,0 +1,29 @@
+#!/bin/bash
+# SiliconFan Neural Engine (experimental): installed to /etc/kernel/install.d/.
+# Runs before 15-update-m1n1.install. On "add", rebuilds /etc/siliconfan/dtb
+# from the new kernel's DTBs with the ANE nodes added to t8112-j493.dtb, so
+# update-m1n1 (DTBS=/etc/siliconfan/dtb) bundles the new kernel's device trees.
+# If patching fails, the new kernel's stock DTBs are used instead: the Mac
+# still boots, just without the Neural Engine. Never fails the kernel install.
+COMMAND=$1
+KVER=$2
+mods=${SF_MODULES_DIR:-/usr/lib/modules}
+out=${SF_DTB_DIR:-/etc/siliconfan/dtb}
+patch=${SF_PATCH:-/usr/libexec/siliconfan/ane/patch-dtb.sh}
+src="$mods/$KVER/dtb"
+
+[ "$COMMAND" = add ] || exit 0
+if [ ! -d "$src/apple" ]; then
+  echo "siliconfan-ane: no DTBs at $src, leaving $out as it is" >&2
+  exit 0
+fi
+if "$patch" "$src" "$out"; then
+  exit 0
+fi
+echo "siliconfan-ane: DTB patch failed, using stock DTBs (no Neural Engine)" >&2
+new="$out.new"
+rm -rf "$new"; mkdir -p "$new/apple"
+cp -p "$src"/apple/t6*.dtb "$src"/apple/t81*.dtb "$new/apple/" 2>/dev/null
+rm -rf "$out.old"; [ -d "$out" ] && mv "$out" "$out.old"
+mv "$new" "$out" && rm -rf "$out.old"
+exit 0

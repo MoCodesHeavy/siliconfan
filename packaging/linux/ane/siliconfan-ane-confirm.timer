@@ -1,0 +1,8 @@
+[Unit]
+Description=SiliconFan: clear the Neural Engine crash guard after 10 stable minutes
+
+[Timer]
+OnBootSec=10min
+
+[Install]
+WantedBy=timers.target

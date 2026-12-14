@@ -1,0 +1,41 @@
+[package]
+name = "siliconfan-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "siliconfan-app"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+siliconfan-core = { path = "../../crates/core" }
+siliconfan-client = { path = "../../crates/client" }
+tauri = { version = "2", features = ["tray-icon", "macos-private-api"] }
+tauri-plugin-single-instance = "2"
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Real glass on KDE: ask KWin to blur/contrast the desktop behind the window (glass.rs).
+gtk = "0.19"
+# Ask KWin to keep the mini window on top / out of the taskbar (kwin.rs).
+zbus = { version = "5", default-features = false, features = ["tokio"] }
+gdkwayland-sys = "0.19"
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+wayland-backend = { version = "0.3", features = ["client_system"] }
+wayland-protocols-plasma = { version = "0.3", features = ["client"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Liquid Glass (macOS 26+) or NSVisualEffectView behind the see-through windows.
+window-vibrancy = "0.8"
+# The status item's effective appearance (menubar.rs bar colours); same versions tray-icon uses.
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSAppearance", "NSStatusItem", "NSStatusBarButton", "NSButton", "NSControl", "NSView", "NSResponder", "NSAttributedString", "NSTextAttachment", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSGraphics", "NSFont", "NSFontDescriptor", "NSColor", "objc2-core-foundation"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSString", "NSAttributedString", "NSDictionary", "NSGeometry", "NSObject", "objc2-core-foundation"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFCGTypes"] }

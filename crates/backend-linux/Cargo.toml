@@ -1,0 +1,11 @@
+[package]
+name = "siliconfan-backend-linux"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+siliconfan-core = { path = "../core" }
+
+[dev-dependencies]
+tempfile.workspace = true

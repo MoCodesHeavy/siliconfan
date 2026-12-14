@@ -1,0 +1,34 @@
+/* Liquid Glass, flat: a translucent tint (no gradients), a bright specular rim on top, an inner
+   hairline and a soft shadow. Over a see-through window the "glass" behind the tint is the
+   desktop, blurred by KWin; with no blur the window is a flat solid colour. No backdrop-filter:
+   it would only re-blur our own content and costs CPU in WebKitGTK. */
+:root {
+  --glass: rgba(255, 255, 255, 0.06);       /* solid window: cards lift off the flat background */
+  --float: rgba(28, 27, 38, 0.94);          /* sheets, tooltips, toasts: always readable */
+}
+:root.light { --glass: rgba(255, 255, 255, 0.72); --float: rgba(248, 249, 252, 0.95); }
+:root.see-through { --glass: rgba(18, 18, 26, 0.24); --float: rgba(22, 22, 32, 0.82); }
+:root.see-through.tinted { --glass: rgba(18, 18, 26, 0.56); --float: rgba(22, 22, 32, 0.9); }
+:root.see-through.light { --glass: rgba(255, 255, 255, 0.3); --float: rgba(250, 250, 253, 0.84); }
+:root.see-through.light.tinted { --glass: rgba(255, 255, 255, 0.66); --float: rgba(250, 250, 253, 0.92); }
+
+.glass {
+  position: relative;
+  background: var(--glass);
+  border-radius: 20px;
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--hair), var(--shadow);
+}
+.sheet.glass, .tip.glass, .toast.glass { background: var(--float); }
+
+.capsule { display: inline-flex; gap: 2px; padding: 3px; border-radius: 99px; }
+.capsule button {
+  border: 0; background: none; padding: 5px 12px; border-radius: 99px; color: var(--dim); cursor: pointer; font-weight: 500;
+  white-space: nowrap;
+}
+.capsule button.on { background: rgba(255, 255, 255, 0.2); color: var(--text); box-shadow: inset 0 1px 0 var(--edge), 0 2px 8px rgba(0, 0, 0, 0.15); }
+.capsule button:disabled { cursor: not-allowed; opacity: 0.5; }
+.round { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 0; cursor: pointer; }
+.link { background: none; border: 0; color: var(--dim); cursor: pointer; padding: 0; font-size: 12px; }
+.link:hover { color: var(--text); }
+.sw { width: 9px; height: 9px; border-radius: 3px; display: inline-block; margin-right: 8px; flex: none; }
+.tag { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 99px; background: rgba(255, 200, 80, 0.18); color: var(--pwr); white-space: nowrap; }

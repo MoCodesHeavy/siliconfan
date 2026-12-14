@@ -1,0 +1,9 @@
+[package]
+name = "siliconfan-backend-macos"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# Pure parts build and test on any OS; the OS calls (os_stub.rs) only on macOS.
+[dependencies]
+siliconfan-core = { path = "../core" }

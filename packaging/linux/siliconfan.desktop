@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=SiliconFan
+GenericName=Fan control and system monitor
+Comment=Live Apple-silicon power, clocks, temperatures and fan curves
+Exec=/usr/local/bin/siliconfan
+Icon=siliconfan
+Terminal=false
+Categories=System;Monitor;
+Keywords=fan;temperature;power;sensors;apple;m2;
+StartupWMClass=siliconfan-app

@@ -1,0 +1,30 @@
+[package]
+name = "siliconfan-daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "siliconfan_daemon"
+path = "src/lib.rs"
+
+[[bin]]
+name = "siliconfand"
+path = "src/main.rs"
+
+[dependencies]
+siliconfan-core = { path = "../core" }
+serde_json.workspace = true
+toml.workspace = true
+tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "sync", "time", "macros", "signal"] }
+nix = { version = "0.29", features = ["user", "signal", "process", "fs", "poll", "resource"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+siliconfan-backend-linux = { path = "../backend-linux" }
+zbus = { version = "5", default-features = false, features = ["tokio"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+siliconfan-backend-macos = { path = "../backend-macos" }

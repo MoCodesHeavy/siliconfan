@@ -1,0 +1,32 @@
+// Role names produced by the daemon (crates/core/src/roles.rs, backend-linux/src/lib.rs, derive.rs).
+export const R = {
+  powerSystem: "power.system",
+  powerHeatpipe: "power.heatpipe",
+  powerCpu: "power.cpu",
+  powerGpu: "power.gpu",
+  powerAne: "power.ane",
+  aneLoad: "ane.load",
+  aneJobs: "ane.jobs",
+  aneTraffic: "ane.traffic",
+  powerDram: "power.dram",
+  powerAcIn: "power.ac_in",
+  powerBattery: "power.battery",
+  currentAcIn: "current.ac_in",
+  clockP: "clock.cluster.p",
+  clockE: "clock.cluster.e",
+  clockGpu: "clock.gpu",
+  loadP: "load.cluster.p",
+  loadE: "load.cluster.e",
+  loadGpu: "load.gpu",
+  memUsed: "mem.used",
+  memTotal: "mem.total",
+  memBandwidth: "mem.bandwidth",
+  cpuDie: "cpu.die.max",
+  gpuDie: "gpu.die.max",
+  tempMax: "temp.max",
+  fanActual: "fan.actual",
+  fanTarget: "fan.target",
+  fanControlling: "fan.controlling",
+} as const;
+
+export const loadCore = (cpu: number) => `load.core.${cpu}`;

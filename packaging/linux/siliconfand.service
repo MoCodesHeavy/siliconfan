@@ -1,0 +1,21 @@
+[Unit]
+Description=SiliconFan sensor and fan service
+
+[Service]
+Type=notify
+ExecStartPre=/usr/local/bin/siliconfand --restore-auto
+ExecStart=/usr/local/bin/siliconfand
+ExecStopPost=/usr/local/bin/siliconfand --restore-auto
+Restart=always
+RestartSec=2
+WatchdogSec=10
+RuntimeDirectory=siliconfan
+ProtectSystem=strict
+ReadWritePaths=/sys/class/hwmon /sys/devices /etc/siliconfan /run/siliconfan -/sys/kernel/tracing
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Id": "io.github.mocodesheavy.siliconfan",
+        "Name": "SiliconFan",
+        "Description": "Fan speed, temperature and power at a glance",
+        "Icon": "temperature-normal",
+        "Category": "System Information",
+        "Version": "0.2",
+        "License": "MIT",
+        "Authors": [{ "Name": "MoCodesHeavy" }],
+        "FormFactors": ["desktop", "panel"]
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

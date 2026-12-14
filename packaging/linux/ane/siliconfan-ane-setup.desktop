@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Neural Engine setup
+Comment=Set up, update or repair the Neural Engine driver (asks for your password)
+Icon=preferences-system
+Exec=konsole -e /home/mo/Ai/siliconfan/packaging/linux/ane/neural-engine-setup.sh
+Terminal=false
